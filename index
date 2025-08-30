@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <base target="_top">
+    <title>ระบบจองวัดงาน</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Day.js for date manipulation -->
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .dataTables_wrapper .dataTables_filter input {
+            border: 1px solid #d2d6dc;
+            padding: 5px;
+            border-radius: 5px;
+            margin-left: 5px;
+        }
+         .dataTables_wrapper .dataTables_length select {
+            border: 1px solid #d2d6dc;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .content-page { display: none; }
+        .active { display: block; }
+        
+        /* Loader Style */
+        .loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loader {
+            border: 8px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 8px solid #3498db;
+            width: 60px;
+            height: 60px;
+            animation: spin 2s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100">
+
+    <!-- Loader -->
+    <div id="loader" class="loader-container">
+        <div class="loader"></div>
+    </div>
+
+
+    <!-- Login Page -->
+    <div id="login-page" style="display: none;">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 space-y-6">
+                <div class="text-center">
+                    <i class="fas fa-calendar-check text-5xl text-blue-600"></i>
+                    <h2 class="mt-4 text-3xl font-bold text-gray-900">ระบบจองวัดงาน</h2>
+                    <p class="text-gray-600">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+                </div>
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label for="username" class="text-sm font-medium text-gray-700">ชื่อผู้ใช้</label>
+                        <input id="username" name="username" type="text" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="password" class="text-sm font-medium text-gray-700">รหัสผ่าน</label>
+                        <input id="password" name="password" type="password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-200">
+                        เข้าสู่ระบบ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="hidden flex flex-col h-screen">
+        <!-- Top Navigation Bar -->
+        <header class="w-full bg-white shadow-md p-3 flex items-center justify-between z-10">
+            <!-- Left side: Logo & Title -->
+            <div class="flex items-center space-x-4">
+                <i class="fas fa-calendar-check text-3xl text-blue-600"></i>
+                <h1 class="text-xl font-bold text-gray-800 hidden md:block">ระบบจองวัดงาน</h1>
+            </div>
+
+            <!-- Center: Navigation Links -->
+            <nav id="main-nav" class="flex items-center space-x-1 sm:space-x-2">
+                <!-- Nav items will be injected here by JS -->
+            </nav>
+
+            <!-- Right side: User Info & Actions -->
+            <div class="flex items-center space-x-4">
+                <p class="text-gray-500 text-sm hidden sm:block">ยินดีต้อนรับ, <span id="user-nickname"></span></p>
+                <button id="refresh-btn" class="text-gray-600 hover:text-blue-600 transition duration-200" title="รีเฟรชข้อมูล">
+                    <i class="fas fa-sync-alt fa-lg"></i>
+                </button>
+                <button id="logout-btn" class="flex items-center space-x-2 py-2 px-3 rounded-lg text-red-600 hover:bg-red-100 transition duration-200" title="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span class="hidden md:inline text-sm">ออกจากระบบ</span>
+                </button>
+            </div>
+        </header>
+
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+            
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="content-page">
+                <!-- Content here -->
+            </div>
+
+            <!-- Booking Page -->
+            <div id="booking-page" class="content-page">
+                <!-- Content here -->
+            </div>
+
+            <!-- Measurement Management Page -->
+            <div id="measurement-page" class="content-page">
+                <!-- Content here -->
+            </div>
+
+            <!-- User Management Page -->
+            <div id="users-page" class="content-page">
+                <!-- Content here -->
+            </div>
+
+            <!-- Login Logs Page -->
+            <div id="logs-page" class="content-page">
+                <!-- Content here -->
+            </div>
+
+        </main>
+    </div>
+    
+    <!-- Edit Booking Modal -->
+    <div id="edit-booking-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center" style="display: none;">
+        <div class="relative mx-auto p-8 border w-full max-w-lg shadow-lg rounded-2xl bg-white">
+            <h3 class="text-2xl font-semibold mb-6">แก้ไขข้อมูลการจอง</h3>
+            <form id="edit-booking-form" class="space-y-4">
+                <input type="hidden" id="edit-booking-id">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ชื่อลูกค้า</label>
+                    <input type="text" id="edit-customerName" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">เบอร์โทร</label>
+                    <input type="text" id="edit-phone" oninput="formatPhoneNumber(this)" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">หมายเหตุ</label>
+                    <textarea id="edit-notes" class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" rows="2"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ลิงค์ URL โลเคชั่น</label>
+                    <input type="url" id="edit-locationURL" placeholder="คัดลอก ลิงค์ URL โลเคชั่นหน้างานมาใส่" pattern="https?://.+" class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                 <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">วันที่จอง</label>
+                        <input type="date" id="edit-bookingDate" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">เวลาที่จอง</label>
+                        <select id="edit-bookingTime" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="button" onclick="$('#edit-booking-modal').hide()" class="px-6 py-2 rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300">ปิด</button>
+                    <button type="submit" class="px-6 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="edit-user-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center" style="display: none;">
+         <div class="relative mx-auto p-8 border w-full max-w-lg shadow-lg rounded-2xl bg-white">
+            <h3 class="text-2xl font-semibold mb-6">แก้ไขข้อมูลผู้ใช้งาน</h3>
+            <form id="edit-user-form">
+                <input type="hidden" id="edit-user-id">
+                 <div class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700">ชื่อผู้ใช้</label>
+                        <input type="text" id="edit-user-username" required class="w-full mt-1 p-2 border rounded-md bg-gray-100" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700">รหัสผ่าน</label>
+                        <input type="text" id="edit-user-password" required class="w-full mt-1 p-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700">ชื่อเล่น</label>
+                        <input type="text" id="edit-user-nickname" required class="w-full mt-1 p-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700">สิทธิ์</label>
+                        <select id="edit-user-permission" required class="w-full mt-1 p-2 border rounded-md">
+                            <option value="Admin">Admin</option>
+                            <option value="User">User</option>
+                            <option value="Staff">Staff</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-4 mt-8">
+                    <button type="button" onclick="$('#edit-user-modal').hide()" class="px-6 py-2 rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300">ปิด</button>
+                    <button type="submit" class="px-6 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        // Global state
+        let currentUser = null;
+        let authToken = null;
+        let bookingsDataTable, usersDataTable, measurementPendingTable, measurementDoneTable, logsDataTable;
+
+        // Utility Functions
+        const showLoader = () => $('#loader').show();
+        const hideLoader = () => $('#loader').hide();
+        
+        const showPage = (pageId) => {
+            $('.content-page').removeClass('active');
+            $(`#${pageId}`).addClass('active');
+            $('.nav-link').removeClass('bg-blue-100 text-blue-700 font-semibold').addClass('text-gray-600');
+            $(`[data-page='${pageId}']`).removeClass('text-gray-600').addClass('bg-blue-100 text-blue-700 font-semibold');
+            
+            // Load content for the page
+            switch(pageId) {
+                case 'dashboard-page': loadDashboard(); break;
+                case 'booking-page': loadBookingPage(); break;
+                case 'measurement-page': loadMeasurementPage(); break;
+                case 'users-page': loadUsersPage(); break;
+                case 'logs-page': loadLogsPage(); break;
+            }
+        };
+
+        const populateTimeDropdown = (selector) => {
+            const dropdown = $(selector);
+            dropdown.empty();
+            for (let i = 8; i <= 17; i++) {
+                const time = `${i.toString().padStart(2, '0')}:00 น.`;
+                dropdown.append(`<option value="${time}">${time}</option>`);
+            }
+        };
+
+        const formatPhoneNumber = (input) => {
+            let value = input.value.replace(/\D/g, '');
+            if (value.length > 3) {
+                value = `${value.slice(0, 3)}-${value.slice(3)}`;
+            }
+            input.value = value.slice(0, 11);
+        };
+        
+        // Page Loaders
+        function loadDashboard() {
+            showLoader();
+            google.script.run.withSuccessHandler(response => {
+                if(response.error) {
+                    Swal.fire('Error', response.error, 'error');
+                    hideLoader();
+                    return;
+                }
+                const { stats, todaysSchedule, futureSchedule } = response; // 'todaysSchedule' is now an object
+
+                // --- Generate Today's Schedule Table ---
+                let maxQueues = 0;
+                for (const time in todaysSchedule) {
+                    if (todaysSchedule[time].length > maxQueues) {
+                        maxQueues = todaysSchedule[time].length;
+                    }
+                }
+                maxQueues = Math.max(3, maxQueues); // Minimum 3 columns
+
+                let tableHeaders = '<th scope="col" class="px-4 py-3">เวลา</th>';
+                for (let i = 1; i <= maxQueues; i++) {
+                    tableHeaders += `<th scope="col" class="px-4 py-3">คิวที่ ${i}</th>`;
+                }
+
+                let tableBody = '';
+                for (let hour = 8; hour <= 17; hour++) {
+                    const time = `${hour.toString().padStart(2, '0')}:00 น.`;
+                    const bookings = todaysSchedule[time] || [];
+                    tableBody += '<tr class="border-b">';
+                    tableBody += `<td class="px-4 py-2 font-medium text-gray-900 whitespace-nowrap">${time}</td>`;
+                    for (let i = 0; i < maxQueues; i++) {
+                        const booking = bookings[i];
+                        if (booking) {
+                            const statusClass = booking.status === 'เรียบร้อย' ? 'line-through text-red-500' : 'text-gray-800';
+                            tableBody += `<td class="px-4 py-2 ${statusClass}">${booking.customer}</td>`;
+                        } else {
+                            tableBody += '<td class="px-4 py-2 text-gray-400">-</td>';
+                        }
+                    }
+                    tableBody += '</tr>';
+                }
+                
+                const todaysScheduleHtml = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                                <tr>${tableHeaders}</tr>
+                            </thead>
+                            <tbody>
+                                ${tableBody}
+                            </tbody>
+                        </table>
+                    </div>`;
+
+
+                const pageContent = `
+                    <h1 class="text-3xl font-bold text-gray-800 mb-6">แดชบอร์ด</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-2xl shadow-lg flex items-center space-x-4">
+                            <div class="bg-blue-100 p-3 rounded-full"><i class="fas fa-calendar-alt fa-2x text-blue-500"></i></div>
+                            <div>
+                                <p class="text-gray-500">คิวทั้งหมด</p>
+                                <p class="text-3xl font-bold text-gray-800">${stats.total}</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-lg flex items-center space-x-4">
+                            <div class="bg-green-100 p-3 rounded-full"><i class="fas fa-calendar-day fa-2x text-green-500"></i></div>
+                            <div>
+                                <p class="text-gray-500">คิววันนี้</p>
+                                <p class="text-3xl font-bold text-gray-800">${stats.today}</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-lg flex items-center space-x-4">
+                            <div class="bg-yellow-100 p-3 rounded-full"><i class="fas fa-calendar-week fa-2x text-yellow-500"></i></div>
+                            <div>
+                                <p class="text-gray-500">คิวพรุ่งนี้</p>
+                                <p class="text-3xl font-bold text-gray-800">${stats.tomorrow}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">ตารางวัดงานวันนี้</h2>
+                            ${todaysScheduleHtml}
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">คิววัดงาน (รอดำเนินการ)</h2>
+                            <div class="overflow-x-auto">
+                                <table id="future-bookings-table" class="display w-full" style="width:100%"></table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $('#dashboard-page').html(pageContent);
+
+                if ($.fn.DataTable.isDataTable('#future-bookings-table')) {
+                    $('#future-bookings-table').DataTable().destroy();
+                }
+                
+                $('#future-bookings-table').DataTable({
+                    data: futureSchedule,
+                    columns: [
+                        { title: "วันที่", data: "date" },
+                        { title: "เวลา", data: "time" },
+                        { title: "ลูกค้า", data: "customer" },
+                        { title: "หมายเหตุ", data: "notes" },
+                        { title: "ผู้จอง", data: "booker" }
+                    ],
+                    pageLength: 10,
+                    responsive: true,
+                    language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+
+                hideLoader();
+            }).withFailureHandler(err => {
+                Swal.fire('Error', err.message, 'error');
+                hideLoader();
+            }).getDashboardData(authToken);
+        }
+
+        function loadBookingPage() {
+            const pageContent = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">ฟอร์มจองเวลาวัดงาน</h2>
+                            <form id="add-booking-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">ชื่อลูกค้า</label>
+                                    <input type="text" id="customerName" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                 <div>
+                                    <label class="block text-sm font-medium text-gray-700">เบอร์โทร</label>
+                                    <input type="text" id="phone" oninput="formatPhoneNumber(this)" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">หมายเหตุ (ข้อมูลหน้างาน)</label>
+                                    <textarea id="notes" class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" rows="3"></textarea>
+                                </div>
+                                 <div>
+                                    <label class="block text-sm font-medium text-gray-700">ลิงค์ URL โลเคชั่น</label>
+                                    <input type="url" id="locationURL" placeholder="คัดลอก ลิงค์ URL โลเคชั่นหน้างานมาใส่" pattern="https?://.+" class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                 <div class="grid grid-cols-2 gap-4">
+                                     <div>
+                                        <label class="block text-sm font-medium text-gray-700">วันที่จอง</label>
+                                        <input type="date" id="bookingDate" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">เวลาที่จอง</label>
+                                        <select id="bookingTime" required class="mt-1 w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"></select>
+                                    </div>
+                                 </div>
+                                 <button type="submit" class="w-full py-2 px-4 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition duration-200">บันทึกการจอง</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2">
+                         <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">ประวัติการจอง</h2>
+                             <div class="overflow-x-auto">
+                                <table id="bookings-table" class="display w-full" style="width:100%"></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('#booking-page').html(pageContent);
+            populateTimeDropdown('#bookingTime');
+            populateTimeDropdown('#edit-bookingTime');
+            
+            const today = dayjs().format('YYYY-MM-DD');
+            $('#bookingDate').val(today);
+            if(currentUser.permission !== 'Admin') {
+                $('#bookingDate').attr('min', today);
+            }
+
+            loadBookingsTable();
+        }
+        
+        function loadMeasurementPage() {
+            const pageContent = `
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">จัดการวัดงาน</h1>
+                <div class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">รายการรอดำเนินการ</h2>
+                    <div class="overflow-x-auto">
+                        <table id="measurement-pending-table" class="display w-full" style="width:100%"></table>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">รายการเรียบร้อยแล้ว</h2>
+                    <div class="overflow-x-auto">
+                        <table id="measurement-done-table" class="display w-full" style="width:100%"></table>
+                    </div>
+                </div>
+            `;
+            $('#measurement-page').html(pageContent);
+            loadMeasurementTables();
+        }
+
+        function loadUsersPage() {
+             const pageContent = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">ฟอร์มจัดการผู้ใช้งาน</h2>
+                            <form id="add-user-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้ (Username)</label>
+                                    <input type="text" id="add-username" required class="mt-1 w-full p-2 border rounded-md">
+                                </div>
+                                 <div>
+                                    <label class="block text-sm font-medium text-gray-700">รหัสผ่าน</label>
+                                    <input type="password" id="add-password" required class="mt-1 w-full p-2 border rounded-md">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">ชื่อเล่น</label>
+                                    <input type="text" id="add-nickname" required class="mt-1 w-full p-2 border rounded-md">
+                                </div>
+                                 <div>
+                                    <label class="block text-sm font-medium text-gray-700">สิทธิ์การเข้าถึง</label>
+                                    <select id="add-permission" required class="mt-1 w-full p-2 border rounded-md">
+                                        <option value="Admin">Admin</option>
+                                        <option value="User" selected>User</option>
+                                        <option value="Staff">Staff</option>
+                                    </select>
+                                 </div>
+                                 <button type="submit" class="w-full py-2 px-4 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition duration-200">บันทึกผู้ใช้งาน</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2">
+                         <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-semibold mb-4 text-gray-700">รายชื่อผู้ใช้งาน</h2>
+                             <div class="overflow-x-auto">
+                                <table id="users-table" class="display w-full" style="width:100%"></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('#users-page').html(pageContent);
+            loadUsersTable();
+        }
+
+        function loadLogsPage() {
+             const pageContent = `
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">ประวัติการเข้าสู่ระบบ</h1>
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <div class="overflow-x-auto">
+                        <table id="logs-table" class="display w-full" style="width:100%"></table>
+                    </div>
+                </div>
+            `;
+            $('#logs-page').html(pageContent);
+            loadLogsTable();
+        }
+
+        // Data Table Loaders
+        function loadBookingsTable() {
+            showLoader();
+             google.script.run.withSuccessHandler(data => {
+                if (data.error) {
+                    Swal.fire('Error', data.error, 'error');
+                    hideLoader();
+                    return;
+                }
+                
+                if ($.fn.DataTable.isDataTable('#bookings-table')) {
+                    bookingsDataTable.destroy();
+                }
+
+                bookingsDataTable = $('#bookings-table').DataTable({
+                    data: data,
+                    columns: [
+                        { title: "วันที่จอง", data: "bookingDate" },
+                        { title: "เวลา", data: "bookingTime" },
+                        { title: "ชื่อลูกค้า", data: "customerName" },
+                        { title: "เบอร์โทร", data: "phone" },
+                        { title: "หมายเหตุ", data: "notes", render: (d) => d && d.length > 20 ? d.substring(0,20)+'...' : d },
+                        { title: "ลิงค์", data: "locationURL", render: (d) => d ? `<a href="${d}" target="_blank" class="text-blue-500 hover:underline">แผนที่</a>` : ''},
+                        { title: "ผู้จอง", data: "bookedBy" },
+                        { title: "สถานะ", data: "status", render: (d) => `<span class="px-2 py-1 text-xs font-semibold rounded-full ${d === 'ดำเนินการ' ? 'bg-yellow-200 text-yellow-800' : 'bg-green-200 text-green-800'}">${d}</span>`},
+                        { title: "จัดการ", data: "id", render: function(data, type, row) {
+                            return `<button onclick="openEditBookingModal('${data}')" class="text-blue-500 hover:text-blue-700 p-1"><i class="fas fa-edit"></i></button>
+                                    <button onclick="deleteBooking('${data}')" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash"></i></button>`;
+                        }}
+                    ],
+                    order: [[0, 'desc']],
+                    pageLength: 20,
+                    responsive: true,
+                    language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+                hideLoader();
+            }).withFailureHandler(err => {
+                 Swal.fire('Error', err.message, 'error');
+                 hideLoader();
+            }).getBookings(authToken);
+        }
+        
+        function loadMeasurementTables() {
+            showLoader();
+            google.script.run.withSuccessHandler(data => {
+                if (data.error) {
+                    Swal.fire('Error', data.error, 'error');
+                    hideLoader();
+                    return;
+                }
+
+                const pending = data.filter(d => d.status === 'ดำเนินการ');
+                const done = data.filter(d => d.status === 'เรียบร้อย');
+                
+                // Pending Table
+                if ($.fn.DataTable.isDataTable('#measurement-pending-table')) {
+                    measurementPendingTable.destroy();
+                }
+                measurementPendingTable = $('#measurement-pending-table').DataTable({
+                    data: pending,
+                    columns: [
+                         { title: "วันที่จอง", data: "bookingDate" },
+                        { title: "เวลา", data: "bookingTime" },
+                        { title: "ลูกค้า", data: "customerName" },
+                        { title: "เบอร์โทร", data: "phone" },
+                        { title: "หมายเหตุ", data: "notes" },
+                        { title: "ลิงค์", data: "locationURL", render: (d) => d ? `<a href="${d}" target="_blank" class="text-blue-500 hover:underline">แผนที่</a>` : ''},
+                        { title: "ผู้จอง", data: "bookedBy" },
+                        { title: "สถานะ", data: "id", render: (data) => `<button onclick="updateStatus('${data}', 'เรียบร้อย')" class="px-3 py-1 text-sm text-white bg-yellow-500 rounded-lg hover:bg-yellow-600">ดำเนินการ</button>` }
+                    ],
+                    order: [[0, 'asc']], pageLength: 20, responsive: true, language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+                
+                // Done Table
+                if ($.fn.DataTable.isDataTable('#measurement-done-table')) {
+                    measurementDoneTable.destroy();
+                }
+                measurementDoneTable = $('#measurement-done-table').DataTable({
+                    data: done,
+                    columns: [
+                         { title: "วันที่จอง", data: "bookingDate" },
+                        { title: "เวลา", data: "bookingTime" },
+                        { title: "ลูกค้า", data: "customerName" },
+                        { title: "เบอร์โทร", data: "phone" },
+                        { title: "หมายเหตุ", data: "notes" },
+                        { title: "ลิงค์", data: "locationURL", render: (d) => d ? `<a href="${d}" target="_blank" class="text-blue-500 hover:underline">แผนที่</a>` : ''},
+                        { title: "ผู้จอง", data: "bookedBy" },
+                        { title: "สถานะ", data: "id", render: (data) => `<button onclick="updateStatus('${data}', 'ดำเนินการ')" class="px-3 py-1 text-sm text-white bg-green-500 rounded-lg hover:bg-green-600">เรียบร้อย</button>` }
+                    ],
+                     order: [[0, 'asc']], pageLength: 20, responsive: true, language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+
+
+                hideLoader();
+            }).withFailureHandler(err => {
+                 Swal.fire('Error', err.message, 'error');
+                 hideLoader();
+            }).getAllBookingsForStaff(authToken);
+        }
+
+        function loadUsersTable() {
+             showLoader();
+             google.script.run.withSuccessHandler(data => {
+                if (data.error) {
+                    Swal.fire('Error', data.error, 'error');
+                    hideLoader();
+                    return;
+                }
+                
+                if ($.fn.DataTable.isDataTable('#users-table')) {
+                    usersDataTable.destroy();
+                }
+
+                usersDataTable = $('#users-table').DataTable({
+                    data: data,
+                    columns: [
+                        { title: "Username", data: "username" },
+                        { title: "Password", data: "password", render: () => '******'},
+                        { title: "ชื่อเล่น", data: "nickname" },
+                        { title: "สิทธิ์", data: "permission" },
+                        { title: "จัดการ", data: "id", render: function(data, type, row) {
+                            if (row.username === 'admin') return '';
+                            return `<button onclick="openEditUserModal('${data}')" class="text-blue-500 hover:text-blue-700 p-1"><i class="fas fa-edit"></i></button>
+                                    <button onclick="deleteUser('${data}')" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash"></i></button>`;
+                        }}
+                    ],
+                    pageLength: 10, responsive: true, language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+                hideLoader();
+            }).withFailureHandler(err => {
+                 Swal.fire('Error', err.message, 'error');
+                 hideLoader();
+            }).getUsers(authToken);
+        }
+
+        function loadLogsTable() {
+            showLoader();
+            google.script.run.withSuccessHandler(data => {
+                 if (data.error) {
+                    Swal.fire('Error', data.error, 'error');
+                    hideLoader();
+                    return;
+                }
+                if ($.fn.DataTable.isDataTable('#logs-table')) {
+                    logsDataTable.destroy();
+                }
+                 logsDataTable = $('#logs-table').DataTable({
+                    data: data,
+                    columns: [
+                        { title: "วัน-เวลา", data: "timestamp" },
+                        { title: "Username", data: "username" },
+                        { title: "ชื่อเล่น", data: "nickname" }
+                    ],
+                     order: [[0, 'desc']],
+                    pageLength: 10, responsive: true, language: { url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json" }
+                });
+                hideLoader();
+            }).withFailureHandler(err => {
+                 Swal.fire('Error', err.message, 'error');
+                 hideLoader();
+            }).getLoginLogs(authToken);
+        }
+
+
+        // CRUD Actions
+        function openEditBookingModal(bookingId) {
+            const rowData = bookingsDataTable.rows().data().toArray().find(b => b.id === bookingId);
+            if(rowData){
+                $('#edit-booking-id').val(rowData.id);
+                $('#edit-customerName').val(rowData.customerName);
+                $('#edit-phone').val(rowData.phone);
+                $('#edit-notes').val(rowData.notes);
+                $('#edit-locationURL').val(rowData.locationURL);
+                $('#edit-bookingDate').val(rowData.bookingDate);
+                $('#edit-bookingTime').val(rowData.bookingTime);
+                $('#edit-booking-modal').show();
+            }
+        }
+        
+        function deleteBooking(bookingId) {
+             Swal.fire({
+                title: 'ยืนยันการลบ', text: "คุณต้องการลบข้อมูลการจองนี้ใช่หรือไม่?",
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33', confirmButtonText: 'ใช่, ลบเลย!', cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    showLoader();
+                    google.script.run.withSuccessHandler(response => {
+                        hideLoader();
+                        if (response.success) {
+                            Swal.fire('สำเร็จ!', 'ลบข้อมูลการจองเรียบร้อย', 'success');
+                            loadBookingsTable();
+                        } else {
+                            Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                        }
+                    }).withFailureHandler(err => {
+                        hideLoader();
+                        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                    }).deleteBooking(bookingId, authToken);
+                }
+            });
+        }
+
+        function updateStatus(bookingId, newStatus) {
+            Swal.fire({
+                title: 'ยืนยันการเปลี่ยนสถานะ', text: `คุณต้องการเปลี่ยนสถานะเป็น "${newStatus}" ใช่หรือไม่?`,
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33', confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                 if (result.isConfirmed) {
+                    showLoader();
+                    google.script.run.withSuccessHandler(response => {
+                        hideLoader();
+                        if (response.success) {
+                            Swal.fire('สำเร็จ!', 'อัปเดตสถานะเรียบร้อย', 'success');
+                            loadMeasurementTables();
+                        } else {
+                            Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                        }
+                    }).withFailureHandler(err => {
+                        hideLoader();
+                        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                    }).updateBookingStatus(bookingId, newStatus, authToken);
+                }
+            });
+        }
+
+        function openEditUserModal(userId) {
+            const rowData = usersDataTable.rows().data().toArray().find(u => u.id === userId);
+            if (rowData) {
+                $('#edit-user-id').val(rowData.id);
+                $('#edit-user-username').val(rowData.username);
+                $('#edit-user-password').val(rowData.password);
+                $('#edit-user-nickname').val(rowData.nickname);
+                $('#edit-user-permission').val(rowData.permission);
+                $('#edit-user-modal').show();
+            }
+        }
+        
+        function deleteUser(userId) {
+            Swal.fire({
+                title: 'ยืนยันการลบ', text: "คุณต้องการลบผู้ใช้งานนี้ใช่หรือไม่?",
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33', confirmButtonText: 'ใช่, ลบเลย!', cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                 if (result.isConfirmed) {
+                    showLoader();
+                    google.script.run.withSuccessHandler(response => {
+                        hideLoader();
+                        if (response.success) {
+                            Swal.fire('สำเร็จ!', 'ลบผู้ใช้งานเรียบร้อย', 'success');
+                            loadUsersTable();
+                        } else {
+                            Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                        }
+                    }).withFailureHandler(err => {
+                        hideLoader();
+                        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                    }).deleteUser(userId, authToken);
+                }
+            });
+        }
+
+
+        // App Initialization
+        function initialize_app(auth) {
+            currentUser = auth.user;
+            $('#user-nickname').text(currentUser.nickname);
+
+            // Setup Navigation
+            let navHtml = `
+                <a href="#" class="nav-link text-gray-600 flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition duration-200" data-page="dashboard-page">
+                    <i class="fas fa-tachometer-alt w-5 text-center"></i><span class="text-sm">แดชบอร์ด</span>
+                </a>
+                <a href="#" class="nav-link text-gray-600 flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition duration-200" data-page="booking-page">
+                    <i class="fas fa-calendar-plus w-5 text-center"></i><span class="text-sm">การจอง</span>
+                </a>
+            `;
+
+            if (currentUser.permission === 'Admin' || currentUser.permission === 'Staff') {
+                navHtml += `
+                    <a href="#" class="nav-link text-gray-600 flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition duration-200" data-page="measurement-page">
+                        <i class="fas fa-ruler-combined w-5 text-center"></i><span class="text-sm">จัดการวัดงาน</span>
+                    </a>
+                `;
+            }
+            
+            if (currentUser.permission === 'Admin') {
+                navHtml += `
+                    <a href="#" class="nav-link text-gray-600 flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition duration-200" data-page="users-page">
+                       <i class="fas fa-users w-5 text-center"></i><span class="text-sm">ผู้ใช้งาน</span>
+                    </a>
+                    <a href="#" class="nav-link text-gray-600 flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition duration-200" data-page="logs-page">
+                        <i class="fas fa-history w-5 text-center"></i><span class="text-sm">ประวัติเข้าระบบ</span>
+                    </a>
+                `;
+            }
+            $('#main-nav').html(navHtml);
+            
+            // Show main app and first page
+            $('#login-page').hide();
+            $('#main-app').removeClass('hidden');
+            showPage('dashboard-page');
+        }
+
+        // --- Document Ready ---
+        $(document).ready(function () {
+            authToken = sessionStorage.getItem('authToken');
+
+            if (authToken) {
+                google.script.run.withSuccessHandler(auth => {
+                    if (auth.loggedIn) {
+                        initialize_app(auth);
+                    } else {
+                        sessionStorage.removeItem('authToken');
+                        $('#login-page').show();
+                    }
+                    hideLoader();
+                }).withFailureHandler(err => {
+                    hideLoader();
+                    $('#login-page').show();
+                    Swal.fire('Initialization Error', err.message, 'error');
+                }).getAuthStatus(authToken);
+            } else {
+                hideLoader();
+                $('#login-page').show();
+            }
+
+
+            // Event Handlers
+            $('#login-form').submit(function (e) {
+                e.preventDefault();
+                showLoader();
+                const username = $('#username').val();
+                const password = $('#password').val();
+                google.script.run.withSuccessHandler(response => {
+                    hideLoader();
+                    if (response.success) {
+                       authToken = response.token;
+                       sessionStorage.setItem('authToken', authToken);
+                       initialize_app({ loggedIn: true, user: response.user });
+                    } else {
+                        Swal.fire('Login Failed', response.message, 'error');
+                    }
+                }).withFailureHandler(err => {
+                    hideLoader();
+                     Swal.fire('Login Error', err.message, 'error');
+                }).login(username, password);
+            });
+
+            $('#logout-btn').click(function() {
+                showLoader();
+                google.script.run.withSuccessHandler(() => {
+                    authToken = null;
+                    sessionStorage.removeItem('authToken');
+                    window.location.reload();
+                }).logout(authToken);
+            });
+
+            $(document).on('click', '.nav-link', function(e) {
+                e.preventDefault();
+                const pageId = $(this).data('page');
+                showPage(pageId);
+            });
+
+            // Refresh button handler
+             $(document).on('click', '#refresh-btn', function() {
+                const activePageId = $('.content-page.active').attr('id');
+                if (activePageId) {
+                    showPage(activePageId); // Re-run the loader for the current page
+                }
+            });
+
+            $(document).on('submit', '#add-booking-form', function(e) {
+                e.preventDefault();
+                const booking = {
+                    customerName: $('#customerName').val(),
+                    phone: $('#phone').val(),
+                    notes: $('#notes').val(),
+                    locationURL: $('#locationURL').val(),
+                    bookingDate: $('#bookingDate').val(),
+                    bookingTime: $('#bookingTime').val(),
+                };
+                showLoader();
+                google.script.run.withSuccessHandler(response => {
+                    hideLoader();
+                    if (response.success) {
+                        Swal.fire('สำเร็จ!', 'บันทึกข้อมูลเรียบร้อย', 'success');
+                        $('#add-booking-form')[0].reset();
+                        loadBookingsTable();
+                    } else {
+                        Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                    }
+                }).withFailureHandler(err => {
+                    hideLoader();
+                    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                }).addBooking(booking, authToken);
+            });
+
+            $('#edit-booking-form').submit(function(e) {
+                e.preventDefault();
+                const booking = {
+                    id: $('#edit-booking-id').val(),
+                    customerName: $('#edit-customerName').val(),
+                    phone: $('#edit-phone').val(),
+                    notes: $('#edit-notes').val(),
+                    locationURL: $('#edit-locationURL').val(),
+                    bookingDate: $('#edit-bookingDate').val(),
+                    bookingTime: $('#edit-bookingTime').val(),
+                };
+                 showLoader();
+                google.script.run.withSuccessHandler(response => {
+                    hideLoader();
+                    if (response.success) {
+                        Swal.fire('สำเร็จ!', 'แก้ไขข้อมูลเรียบร้อย', 'success');
+                        $('#edit-booking-modal').hide();
+                        loadBookingsTable();
+                    } else {
+                        Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                    }
+                }).withFailureHandler(err => {
+                    hideLoader();
+                    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                }).updateBooking(booking, authToken);
+            });
+            
+             $(document).on('submit', '#add-user-form', function(e) {
+                e.preventDefault();
+                const user = {
+                    username: $('#add-username').val(),
+                    password: $('#add-password').val(),
+                    nickname: $('#add-nickname').val(),
+                    permission: $('#add-permission').val()
+                };
+                showLoader();
+                google.script.run.withSuccessHandler(response => {
+                    hideLoader();
+                     if (response.success) {
+                        Swal.fire('สำเร็จ!', 'บันทึกข้อมูลผู้ใช้เรียบร้อย', 'success');
+                        $('#add-user-form')[0].reset();
+                        loadUsersTable();
+                    } else {
+                        Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                    }
+                }).withFailureHandler(err => {
+                    hideLoader();
+                    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                }).addUser(user, authToken);
+             });
+
+             $('#edit-user-form').submit(function(e) {
+                e.preventDefault();
+                const user = {
+                    id: $('#edit-user-id').val(),
+                    username: $('#edit-user-username').val(),
+                    password: $('#edit-user-password').val(),
+                    nickname: $('#edit-user-nickname').val(),
+                    permission: $('#edit-user-permission').val()
+                };
+                showLoader();
+                 google.script.run.withSuccessHandler(response => {
+                    hideLoader();
+                    if (response.success) {
+                        Swal.fire('สำเร็จ!', 'แก้ไขข้อมูลผู้ใช้เรียบร้อย', 'success');
+                        $('#edit-user-modal').hide();
+                        loadUsersTable();
+                    } else {
+                        Swal.fire('เกิดข้อผิดพลาด', response.message, 'error');
+                    }
+                }).withFailureHandler(err => {
+                    hideLoader();
+                    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                }).updateUser(user, authToken);
+             });
+
+        });
+    </script>
+</body>
+
+</html>
+
